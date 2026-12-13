@@ -1,1 +1,268 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sunday Sudoku</title><style>*{box-sizing:border-box}body{background:#edf3f7;color:#17354c;font:16px system-ui;margin:0;padding:24px}main{max-width:510px;margin:auto}h1{font-size:38px;margin:8px 0}p{line-height:1.5}.eyebrow{letter-spacing:3px;font-size:12px}#board{display:grid;grid-template-columns:repeat(9,1fr);border:3px solid #17354c;background:white}button{font:inherit;color:inherit;cursor:pointer;border:1px solid #a9bac6;border-radius:6px;background:white;padding:10px}.cell{aspect-ratio:1;border:0;border-right:1px solid #b5c3cc;border-bottom:1px solid #b5c3cc;border-radius:0;padding:0;font-size:clamp(17px,5vw,27px);color:#1674a4}.given{background:#e5edf3;color:#17354c;font-weight:bold}.selected{background:#c1e3f5!important;outline:2px solid #1674a4;outline-offset:-2px}.notes{display:grid;grid-template-columns:repeat(3,1fr);font-size:10px;line-height:1.2}.keys{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:14px 0}.keys button{padding:10px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.active{background:#17354c;color:white}footer{font-size:12px;margin-top:24px}button:focus-visible{outline:3px solid #1685ba}.soundtrack{margin:22px 0 0;padding:16px;border:1px solid #a9bac6;border-radius:12px;background:#fff}.soundtrack h2{font-size:18px;margin:6px 0}.soundtrack p{font-size:13px;margin:6px 0 12px}.soundtrack audio{width:100%;display:block}</style><main><div class="eyebrow">THE SUNDAY BRAIN CLUB</div><h1>Sunday Sudoku</h1><p>Disconnect. Think. Reconnect.<br>Edition 001 · Original puzzle</p><p id="progress" aria-live="polite"></p><div id="board" aria-label="Sudoku grid"></div><div class="keys" id="keys"></div><div class="actions"><button id="mode" aria-pressed="false">Notes: off</button><button id="erase">Erase</button><button id="reset">Reset</button></div><p>Select a square, then type a number or use the keypad. Use arrow keys to move. No hints or automatic corrections.</p><section class="soundtrack" aria-label="Optional soundtrack"><div class="eyebrow">SIMPLYNABI · SUNDAY SESSIONS</div><h2>Hello, World! (Rainy Sunday)</h2><p>Vol. 001 · Instrumental focus music · Created with Suno</p><audio id="soundtrack" controls loop preload="none" aria-label="Rainy Sunday soundtrack"><source src="rainy-sunday.mp3" type="audio/mpeg">Your browser does not support audio playback.</audio></section><footer>Progress is stored in this browser when local storage is available. No accounts, analytics or answer uploads.</footer></main><script>const given=[0, 0, 0, 4, 0, 2, 0, 0, 6, 0, 3, 0, 0, 0, 6, 1, 0, 0, 0, 0, 6, 0, 8, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 0, 9, 5, 0, 0, 0, 7, 0, 5, 6, 1, 0, 0, 0, 0, 0, 0, 7, 4, 3, 2, 9, 0, 0, 1, 0, 0, 0, 5, 0, 0, 8, 0, 4, 0, 0, 0, 8, 7, 0, 3, 0, 0, 5];const key='sunday-sudoku-001-v1';let values=Array(81).fill(0),notes=Array.from({length:81},()=>[]),selected=-1,mode=false;try{const s=JSON.parse(localStorage.getItem(key));if(s&&s.values.length===81&&s.notes.length===81){values=s.values;notes=s.notes}}catch(e){}const board=document.querySelector('#board');function save(){try{localStorage.setItem(key,JSON.stringify({values,notes}))}catch(e){}}function draw(){board.innerHTML='';given.forEach((v,i)=>{const b=document.createElement('button');b.className='cell'+(v?' given':'')+(selected===i?' selected':'');b.setAttribute('aria-label',`Row ${Math.floor(i/9)+1}, column ${i%9+1}, ${v||values[i]||'empty'}`);if(i%9===2||i%9===5)b.style.borderRight='3px solid #17354c';if(Math.floor(i/9)===2||Math.floor(i/9)===5)b.style.borderBottom='3px solid #17354c';if(v||values[i])b.textContent=v||values[i];else if(notes[i].length){const n=document.createElement('span');n.className='notes';for(let j=1;j<=9;j++){const t=document.createElement('span');t.textContent=notes[i].includes(j)?j:' ';n.append(t)}b.append(n)}b.onclick=()=>{selected=i;draw()};board.append(b)});document.querySelector('#progress').textContent=values.filter((v,i)=>v&&!given[i]).length+' / '+given.filter(v=>!v).length+' squares filled';}function enter(n){if(selected<0||given[selected])return;if(mode&&n){values[selected]=0;let a=notes[selected];notes[selected]=a.includes(n)?a.filter(x=>x!==n):[...a,n]}else{values[selected]=n;notes[selected]=[]}save();draw()}for(let n=1;n<=9;n++){let b=document.createElement('button');b.textContent=n;b.onclick=()=>enter(n);document.querySelector('#keys').append(b)}document.querySelector('#mode').onclick=e=>{mode=!mode;e.target.textContent='Notes: '+(mode?'on':'off');e.target.classList.toggle('active',mode);e.target.setAttribute('aria-pressed',mode)};document.querySelector('#erase').onclick=()=>enter(0);document.querySelector('#reset').onclick=()=>{if(confirm('Erase your entries and notes?')){values.fill(0);notes=Array.from({length:81},()=>[]);save();draw()}};document.querySelector('#soundtrack').volume=0.35;document.addEventListener('keydown',e=>{if(e.target.closest('.soundtrack'))return;if(/^[1-9]$/.test(e.key)){e.preventDefault();enter(+e.key)}else if(['Backspace','Delete','0'].includes(e.key)){e.preventDefault();enter(0)}else if(e.key.startsWith('Arrow')){e.preventDefault();let i=selected<0?0:selected;let r=Math.floor(i/9),c=i%9;if(e.key==='ArrowLeft')c=Math.max(0,c-1);if(e.key==='ArrowRight')c=Math.min(8,c+1);if(e.key==='ArrowUp')r=Math.max(0,r-1);if(e.key==='ArrowDown')r=Math.min(8,r+1);selected=r*9+c;draw()}});draw();</script></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunday Sudoku | SimplyNabi</title>
+<style>
+*{box-sizing:border-box}
+body{
+  min-height:100vh;
+  background:#39243f url("bretagne-sunday.png") center center/cover no-repeat fixed;
+  color:#43283f;
+  font:16px system-ui;
+  margin:0;
+  padding:24px;
+}
+main{
+  max-width:540px;
+  margin:0 5vw 0 auto;
+  padding:24px;
+  background:rgba(255,249,241,.96);
+  border-radius:20px;
+  box-shadow:0 12px 45px #24152b66;
+}
+h1{
+  font-family:Georgia,serif;
+  font-size:38px;
+  margin:8px 0;
+  color:#57334f;
+}
+p{line-height:1.5}
+.eyebrow{letter-spacing:3px;font-size:12px}
+.quote{font-family:Georgia,serif;font-style:italic;font-size:19px;color:#79566e}
+.edition{font-size:13px;letter-spacing:1px}
+#board{
+  display:grid;
+  grid-template-columns:repeat(9,1fr);
+  border:3px solid #57334f;
+  background:white;
+}
+button{
+  font:inherit;
+  color:inherit;
+  cursor:pointer;
+  border:1px solid #c5aebf;
+  border-radius:6px;
+  background:#fffaf6;
+  padding:10px;
+}
+.cell{
+  aspect-ratio:1;
+  border:0;
+  border-right:1px solid #c5aebf;
+  border-bottom:1px solid #c5aebf;
+  border-radius:0;
+  padding:0;
+  font-size:clamp(17px,5vw,27px);
+  color:#85496e;
+}
+.given{background:#eee1e9;color:#43283f;font-weight:bold}
+.selected{
+  background:#e5c4df!important;
+  outline:2px solid #85496e;
+  outline-offset:-2px;
+}
+.notes{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  font-size:10px;
+  line-height:1.2;
+}
+.keys{
+  display:grid;
+  grid-template-columns:repeat(9,1fr);
+  gap:4px;
+  margin:14px 0;
+}
+.keys button{padding:10px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.active{background:#57334f;color:white}
+footer{font-size:12px;margin-top:24px}
+button:focus-visible{outline:3px solid #85496e}
+.soundtrack{
+  margin:22px 0 0;
+  padding:16px;
+  border:1px solid #c5aebf;
+  border-radius:12px;
+  background:#fffaf6;
+}
+.soundtrack h2{font-size:18px;margin:6px 0}
+.soundtrack p{font-size:13px;margin:6px 0 12px}
+.soundtrack audio{width:100%;display:block}
+.signature{text-align:center;color:#79566e}
+@media(max-width:700px){
+  body{padding:12px;background-position:25% center}
+  main{margin:0 auto;padding:16px}
+  h1{font-size:30px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">THE SUNDAY BRAIN CLUB</div>
+<h1>Sunday Sudoku</h1>
+<p class="quote">“There is no hurry in the quiet corners of the world.”</p>
+<p class="edition">Edition 001 · Rainy Sunday</p>
+
+<p id="progress" aria-live="polite"></p>
+<div id="board" aria-label="Sudoku grid"></div>
+<div class="keys" id="keys"></div>
+
+<div class="actions">
+<button id="mode" aria-pressed="false">Notes: off</button>
+<button id="erase">Erase</button>
+<button id="reset">Reset</button>
+</div>
+
+<p>Select a square, then type a number or use the keypad. Use arrow keys to move. No hints or automatic corrections.</p>
+
+<section class="soundtrack" aria-label="Optional soundtrack">
+<div class="eyebrow">SIMPLYNABI · SUNDAY SESSIONS</div>
+<h2>Hello, World! (Rainy Sunday)</h2>
+<p>Vol. 001 · Instrumental focus music · Created with Suno</p>
+<audio id="soundtrack" controls loop preload="none" aria-label="Rainy Sunday soundtrack">
+<source src="rainy-sunday.mp3" type="audio/mpeg">
+Your browser does not support audio playback.
+</audio>
+</section>
+
+<footer>
+<p class="signature">Made for slow Sundays by SimplyNabi ♡</p>
+<p>Progress is stored in this browser when local storage is available. No accounts, analytics or answer uploads.</p>
+</footer>
+</main>
+
+<script>
+const given=[
+0,0,0,4,0,2,0,0,6,
+0,3,0,0,0,6,1,0,0,
+0,0,6,0,8,0,0,0,2,
+0,0,0,0,0,0,0,0,1,
+3,0,9,5,0,0,0,7,0,
+5,6,1,0,0,0,0,0,0,
+7,4,3,2,9,0,0,1,0,
+0,0,5,0,0,8,0,4,0,
+0,0,8,7,0,3,0,0,5
+];
+
+const key='sunday-sudoku-001-v1';
+let values=Array(81).fill(0),
+notes=Array.from({length:81},()=>[]),
+selected=-1,mode=false;
+
+try{
+  const s=JSON.parse(localStorage.getItem(key));
+  if(s&&s.values.length===81&&s.notes.length===81){
+    values=s.values;
+    notes=s.notes;
+  }
+}catch(e){}
+
+const board=document.querySelector('#board');
+
+function save(){
+  try{
+    localStorage.setItem(key,JSON.stringify({values,notes}));
+  }catch(e){}
+}
+
+function draw(){
+  board.innerHTML='';
+  given.forEach((v,i)=>{
+    const b=document.createElement('button');
+    b.className='cell'+(v?' given':'')+(selected===i?' selected':'');
+    b.setAttribute('aria-label',`Row ${Math.floor(i/9)+1}, column ${i%9+1}, ${v||values[i]||'empty'}`);
+
+    if(i%9===2||i%9===5)
+      b.style.borderRight='3px solid #57334f';
+
+    if(Math.floor(i/9)===2||Math.floor(i/9)===5)
+      b.style.borderBottom='3px solid #57334f';
+
+    if(v||values[i]){
+      b.textContent=v||values[i];
+    }else if(notes[i].length){
+      const n=document.createElement('span');
+      n.className='notes';
+      for(let j=1;j<=9;j++){
+        const t=document.createElement('span');
+        t.textContent=notes[i].includes(j)?j:' ';
+        n.append(t);
+      }
+      b.append(n);
+    }
+    b.onclick=()=>{selected=i;draw()};
+    board.append(b);
+  });
+  document.querySelector('#progress').textContent=
+    values.filter((v,i)=>v&&!given[i]).length+
+    ' / '+given.filter(v=>!v).length+' squares filled';
+}
+
+function enter(n){
+  if(selected<0||given[selected])return;
+  if(mode&&n){
+    values[selected]=0;
+    let a=notes[selected];
+    notes[selected]=a.includes(n)?a.filter(x=>x!==n):[...a,n];
+  }else{
+    values[selected]=n;
+    notes[selected]=[];
+  }
+  save();
+  draw();
+}
+
+for(let n=1;n<=9;n++){
+  let b=document.createElement('button');
+  b.textContent=n;
+  b.onclick=()=>enter(n);
+  document.querySelector('#keys').append(b);
+}
+
+document.querySelector('#mode').onclick=e=>{
+  mode=!mode;
+  e.target.textContent='Notes: '+(mode?'on':'off');
+  e.target.classList.toggle('active',mode);
+  e.target.setAttribute('aria-pressed',mode);
+};
+
+document.querySelector('#erase').onclick=()=>enter(0);
+
+document.querySelector('#reset').onclick=()=>{
+  if(confirm('Erase your entries and notes?')){
+    values.fill(0);
+    notes=Array.from({length:81},()=>[]);
+    save();
+    draw();
+  }
+};
+
+document.querySelector('#soundtrack').volume=0.35;
+
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('.soundtrack'))return;
+  if(/^[1-9]$/.test(e.key)){
+    e.preventDefault();
+    enter(+e.key);
+  }else if(['Backspace','Delete','0'].includes(e.key)){
+    e.preventDefault();
+    enter(0);
+  }else if(e.key.startsWith('Arrow')){
+    e.preventDefault();
+    let i=selected<0?0:selected;
+    let r=Math.floor(i/9),c=i%9;
+    if(e.key==='ArrowLeft')c=Math.max(0,c-1);
+    if(e.key==='ArrowRight')c=Math.min(8,c+1);
+    if(e.key==='ArrowUp')r=Math.max(0,r-1);
+    if(e.key==='ArrowDown')r=Math.min(8,r+1);
+    selected=r*9+c;
+    draw();
+  }
+});
+draw();
+</script>
+</body>
+</html>
